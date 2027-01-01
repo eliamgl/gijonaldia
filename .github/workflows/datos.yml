@@ -1,7 +1,7 @@
 name: Datos Gijón al día
 on:
   schedule:
-        - cron: '2,7,12,17,22,27,32,37,42,47,52,57 * * * *'
+    - cron: '3 */5 * * *'
   workflow_dispatch:
 permissions:
   contents: write
@@ -11,20 +11,28 @@ concurrency:
 jobs:
   generar:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 355
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Generar datos
-        run: node generate.mjs
-      - name: Publicar live.json en la rama datos
+      - name: Publicar datos cada 5 minutos durante casi 6 horas
         run: |
-          cd data
-          git init -q -b datos
-          git config user.name "gijonaldia-bot"
-          git config user.email "actions@github.com"
-          git add live.json
-          git commit -qm "Datos $(date -u +%FT%TZ)"
-          git push -q --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" datos
+          fin=$(( $(date +%s) + 348*60 ))
+          while [ "$(date +%s)" -lt "$fin" ]; do
+            inicio=$(date +%s)
+            node generate.mjs || true
+            if [ -f data/live.json ]; then
+              cd data
+              git init -q -b datos
+              git config user.name "gijonaldia-bot"
+              git config user.email "actions@github.com"
+              git add live.json
+              git commit -qm "Datos $(date -u +%FT%TZ)" || true
+              git push -q --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" datos || true
+              cd ..
+            fi
+            espera=$(( inicio + 300 - $(date +%s) ))
+            [ "$espera" -gt 0 ] && sleep "$espera"
+          done
