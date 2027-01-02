@@ -306,9 +306,23 @@ async function emtusaNoticesDirect() {
     if (links.length >= 12) break;
   }
   if (!links.length) return { auto: false, verified: false, linksFound: 0, notices: [] };
+  // El listado trae líneas que el detalle a veces no repite
+  // (p. ej. la B4 del corte de Emilio Tuya): se fusionan.
+  const listLines = new Map();
+  const parts = html.split(/\/aviso\/(\d+)\/?/);
+  for (let i = 1; i < parts.length; i += 2) {
+    const seg = htmlToText(parts[i + 1] || '');
+    const m = seg.match(/L[ií]neas afectadas:?([\s\S]*?)(Desde:|Hasta:|$)/i);
+    if (!m) continue;
+    const lines = [...m[1].matchAll(/\b(B\d|E71|M\d|\d{1,2})\b/g)].map(x => x[1].toUpperCase());
+    if (lines.length && !listLines.has(parts[i])) listLines.set(parts[i], lines);
+  }
   const results = await Promise.allSettled(links.map(async l => {
     const detail = await fetchText(l.url, 8000);
-    return parseNotice(detail, l.url);
+    const parsed = parseNotice(detail, l.url);
+    if (parsed && listLines.has(l.slug))
+      parsed.lines = [...new Set([...parsed.lines, ...listLines.get(l.slug)])];
+    return parsed;
   }));
   const notices = results.filter(r => r.status === 'fulfilled' && r.value).map(r => r.value);
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid',
@@ -330,7 +344,7 @@ async function emtusaNoticesDirect() {
 export async function onRequest(context) {
   const url = new URL(context.request.url);
   const cache = caches.default;
-  const cacheKey = new Request(url.origin + url.pathname + '?v=2', { method: 'GET' });
+  const cacheKey = new Request(url.origin + url.pathname + '?v=3', { method: 'GET' });
   const hit = await cache.match(cacheKey);
   if (hit) return hit;
   let data = null;
