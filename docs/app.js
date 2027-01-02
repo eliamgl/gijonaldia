@@ -1179,7 +1179,7 @@ function playVoice(kind){
 if(!soundOn)return;
 const file=kind==='grave'?'/ultima-hora.mp3':'/noticia-nueva.mp3';
 try{
-const a=new Audio(file);a.preload='auto';
+const a=new Audio(file+'?v=cf6&t='+Date.now());a.preload='auto';
 audioCache[file]=a;
 a.play().catch(()=>{a.load();a.play().catch(()=>{})});
 }catch(e){}
