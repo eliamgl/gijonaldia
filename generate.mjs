@@ -26,6 +26,20 @@ try {
   if (r.ok) prevPayload = await r.json();
 } catch {}
 if (!citizenCached && prevPayload) citizenCached = prevPayload.citizen || null;
+// Última copia buena entre ciclos: cada ciclo es un proceso nuevo y
+// la memoria de live.js no sobrevive; si IHM/AEMET/tiempo fallan un
+// ciclo, la bandeja anterior rellena el hueco con su hora real en
+// vez de pintar tarjetas en blanco (marea vacía el 2 ene 08:00).
+if (prevPayload) {
+  if (!payload.tides && prevPayload.tides && prevPayload.tides.extrema
+      && prevPayload.tides.extrema.some(e => e.ts > Date.now())) payload.tides = prevPayload.tides;
+  if (!payload.weather && prevPayload.weather && prevPayload.weather.fetchedAt
+      && Date.now() - prevPayload.weather.fetchedAt < 3 * 3600e3) payload.weather = prevPayload.weather;
+  if (!payload.airMeasured && prevPayload.airMeasured && prevPayload.airMeasured.latest
+      && Date.now() - prevPayload.airMeasured.latest < 6 * 3600e3) payload.airMeasured = prevPayload.airMeasured;
+  if ((!payload.alerts || !payload.alerts.length) && prevPayload.alerts)
+    payload.alerts = prevPayload.alerts.filter(a => a.expires > Date.now());
+}
 // Somió caducado (>2 h de medición) no manda aunque venga en payload.
 if (payload.citizen && payload.citizen.latest
   && Date.now() - payload.citizen.latest > 2 * 3600e3) payload.citizen = null;
