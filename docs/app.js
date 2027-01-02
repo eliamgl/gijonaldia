@@ -1161,7 +1161,7 @@ tickerW=track.scrollWidth/2;
 if(tickerW>0)tickerX=tickerX%tickerW;
 }
 }
-track.style.transform='translate3d('+(-tickerX)+'px,0,0)';
+track.style.transform='translate3d('+(-Math.round(tickerX))+'px,0,0)';
 }
 tickerLast=ts;
 }
@@ -1557,7 +1557,8 @@ const s=Math.max(0,Math.round((now-DATA.generatedAt)/1000));
 const txt=(s>290)?'actualizando…':'actualizado hace '+(s<60?s+' s':Math.floor(s/60)+' min');
 if(ua.textContent!==txt)ua.textContent=txt;
 }
-document.querySelectorAll('.alert-left').forEach(el=>{const ms=+el.dataset.exp-now;if(ms<=0){const m=el.closest('.alert-mini');if(m)m.remove();return}const mins=Math.ceil(ms/60000);const txt='faltan '+Math.floor(mins/60)+' h '+(mins%60)+' min';if(el.textContent!==txt)el.textContent=txt});
+const minKey=Math.floor(now/60000);const minChanged=minKey!==heartbeat._min;heartbeat._min=minKey;
+if(minChanged)document.querySelectorAll('.alert-left').forEach(el=>{const ms=+el.dataset.exp-now;if(ms<=0){const m=el.closest('.alert-mini');if(m)m.remove();return}const mins=Math.ceil(ms/60000);const txt='faltan '+Math.floor(mins/60)+' h '+(mins%60)+' min';if(el.textContent!==txt)el.textContent=txt});
 document.querySelectorAll('[data-cd]').forEach(el=>{
 const txt=cdHMS(+el.dataset.cd-now);
 if(el.textContent!==txt)el.textContent=txt;
@@ -1566,10 +1567,10 @@ document.querySelectorAll('[data-sun-cd]').forEach(el=>{
 const txt=faltaSegundos(+el.dataset.sunCd-now);
 if(el.textContent!==txt)el.textContent=txt;
 });
-document.querySelectorAll('[data-dep]').forEach(el=>{
+if(minChanged)document.querySelectorAll('[data-dep]').forEach(el=>{
 const mins=(+el.dataset.dep-now)/60000;
 const html=mins<2?'sale ahora':'en '+faltaTexto(mins*60000);
-if(el.dataset.last!==html){el.dataset.last=html;el.innerHTML=html;el.classList.toggle('soon',mins<2);el.classList.toggle('far',mins>=60)}
+if(el.dataset.last!==html){el.dataset.last=html;el.textContent=html;el.classList.toggle('soon',mins<2);el.classList.toggle('far',mins>=60)}
 });
 if(now%60000<1000)updateNowMarkers();
 const dataAge=DATA&&DATA.generatedAt?now-DATA.generatedAt:Infinity;

@@ -52,6 +52,10 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 /* cuentas atrás y relojes: ancho reservado, jamás mueven el texto */
 .cd{display:inline-block;min-width:5.2ch;text-align:right;font-variant-numeric:tabular-nums}
 .cd-hms{display:inline-block;min-width:8.2ch;text-align:right;font-variant-numeric:tabular-nums}
+#updatedAgo{display:inline-block;min-width:23ch;text-align:right}
+.alert-mini span.alert-left{display:inline-block;min-width:16ch;font-variant-numeric:tabular-nums;white-space:nowrap}
+[data-dep]{display:inline-block;min-width:11ch;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.row .v{font-variant-numeric:tabular-nums}
 .sun-cd{display:inline-block;width:8ch;overflow:hidden;vertical-align:baseline;text-align:left;white-space:nowrap;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace;font-size:.94em;letter-spacing:0}
 
 header{max-width:1180px;margin:0 auto;padding:18px 16px 0;display:flex;align-items:flex-start;gap:12px}
@@ -475,7 +479,7 @@ footer .info-link{display:block;margin:8px auto 0;font-size:13.5px;font-weight:6
   <div class="t-bar" aria-hidden="true"><i></i></div>
 </div>
 
-<script src="/app.js?v=cf1"></script>
+<script src="/app.js?v=cf2"></script>
 <script>
 /* Renfe en directo + interurbanos CTA (sin tocar app.js):
    - Retrasos/andén/cancelado de Renfe (GTFS-RT oficial vía /api/renfe-live)
