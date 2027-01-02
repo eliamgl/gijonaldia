@@ -515,6 +515,8 @@ function loadCtaNotices(){fetchJSON('/api/cta-notices').then(function(d){ctaNoti
 function hoyMadrid(){return new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())}
 function horaDe(ts){return new Intl.DateTimeFormat('es-ES',{timeZone:'Europe/Madrid',hour:'2-digit',minute:'2-digit'}).format(new Date(ts))}
 /* Regla de Eliam (27/12/2026): si una fuente crítica de transporte no
+   (horario GTFS con vigencia declarada: cartel a las 12 h sin
+   actualizar, no a las 2; el directo va aparte y fresco)
    se puede actualizar y el dato está caducado o no es fiable, cartel
    claro de servicio no disponible antes que salidas viejas o malas
    presentadas como buenas. Sobrio, sin alarma teatral. */
