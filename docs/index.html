@@ -508,13 +508,13 @@ function manana(ts){
   return f.format(new Date(ts))!==f.format(new Date());
 }
 function fetchJSON(u){return fetch(u,{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})}
-function loadTransport(){fetchJSON('/api/transport').then(function(d){transport=d;apply();paintHomeTrain()}).catch(function(){})}
+function loadTransport(){fetchJSON('/api/transport').then(function(d){transport=d;paintHomeTrain();apply()}).catch(function(){})}
 var lastLiveAt=0;
 function loadLive(){if(document.hidden||(typeof view!=='undefined'&&view!=='buses'&&view!=='ahora'))return;
 if(view==='ahora'&&Date.now()-lastLiveAt<55000)return;
 lastLiveAt=Date.now();
 if(view==='buses')adifConnect();
-fetchJSON('/api/renfe-live').then(function(d){renfeLive=d;apply();paintHomeTrain()}).catch(function(){renfeLive={error:'sin respuesta'};apply();paintHomeTrain()})}
+fetchJSON('/api/renfe-live').then(function(d){renfeLive=d;paintHomeTrain();apply()}).catch(function(){renfeLive={error:'sin respuesta'};paintHomeTrain();apply()})}
 function loadSched(){fetchJSON('/api/emtusa-schedule?v=3').then(function(d){emtusaSched=d;apply()}).catch(function(){emtusaSched={auto:false};apply()})}
 function loadCtaNotices(){fetchJSON('/api/cta-notices').then(function(d){ctaNotices=d;apply()}).catch(function(){})}
 function hoyMadrid(){return new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())}
@@ -967,7 +967,7 @@ setInterval(loadLive,30000);
 setInterval(loadTransport,15*60000);
 setInterval(loadSched,15*60000);
 setInterval(loadCtaNotices,15*60000);
-setInterval(function(){if(!document.hidden&&typeof view!=='undefined'&&(view==='buses'||view==='ahora')){apply();paintHomeTrain()}},5000);
+setInterval(function(){if(!document.hidden&&typeof view!=='undefined'&&(view==='buses'||view==='ahora')){paintHomeTrain();apply()}},5000);
 apply();
 })();
 </script>
