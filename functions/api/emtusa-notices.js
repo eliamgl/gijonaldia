@@ -291,16 +291,52 @@ async function emtusaNotices() {
   };
 }
 
+// Lectura ligera para Cloudflare: solo el listado de BusGijón y el
+// detalle de cada aviso activo (hoy 2). La vía oficial completa
+// (listado municipal + hasta 12 páginas) es demasiado pesada para el
+// CPU gratuito de Workers y hacía caer la función al respaldo viejo.
+async function emtusaNoticesDirect() {
+  const html = await fetchText('https://busgijon.info/avisos/', 8000);
+  const seen = new Set();
+  const links = [];
+  for (const m of html.replace(/\\\//g, '/').matchAll(/\/aviso\/(\d+)\/?/g)) {
+    if (seen.has(m[1])) continue;
+    seen.add(m[1]);
+    links.push({ slug: m[1], url: `https://busgijon.info/aviso/${m[1]}/`, mirror: true });
+    if (links.length >= 12) break;
+  }
+  if (!links.length) return { auto: false, verified: false, linksFound: 0, notices: [] };
+  const results = await Promise.allSettled(links.map(async l => {
+    const detail = await fetchText(l.url, 8000);
+    return parseNotice(detail, l.url);
+  }));
+  const notices = results.filter(r => r.status === 'fulfilled' && r.value).map(r => r.value);
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid',
+    year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+  const current = notices.filter(n => (!n.endDate || n.endDate >= today) &&
+    (!n.startDate || n.startDate <= iso(+today.slice(0, 4) + 1, 12, 31)));
+  current.sort((a, b) => String(a.startDate || '').localeCompare(String(b.startDate || '')));
+  return {
+    auto: notices.length > 0,
+    verified: notices.length > 0,
+    source: 'Avisos EMTUSA reproducidos por BusGijón (web independiente); oficial en gijon.es',
+    sourceUrl: 'https://busgijon.info/avisos/',
+    checkedAt: Date.now(),
+    linksFound: links.length,
+    notices: current.slice(0, 12)
+  };
+}
+
 export async function onRequest(context) {
   const url = new URL(context.request.url);
   const cache = caches.default;
-  const cacheKey = new Request(url.origin + url.pathname, { method: 'GET' });
+  const cacheKey = new Request(url.origin + url.pathname + '?v=2', { method: 'GET' });
   const hit = await cache.match(cacheKey);
   if (hit) return hit;
   let data = null;
   let fresh = false;
   try {
-    const direct = await emtusaNotices();
+    const direct = await emtusaNoticesDirect();
     if (direct && direct.auto) { data = direct; fresh = true; }
   } catch (e) { /* se cae al respaldo del bundle */ }
   if (!data) {
