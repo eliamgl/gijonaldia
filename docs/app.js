@@ -1706,5 +1706,3 @@ render();
 $('loader').classList.add('gone');
 heartbeat();
 })();
-// PRUEBA TEMPORAL 2027-01-02: quitar este bloque al confirmar Eliam
-setTimeout(()=>{try{displayTicket({kind:'Noticia nueva · PRUEBA',title:'PRUEBA de sonido',meta:'Prueba temporal · no es una noticia real',link:'',grave:false})}catch(e){}},2500);
