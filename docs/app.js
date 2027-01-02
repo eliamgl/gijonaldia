@@ -687,7 +687,17 @@ return{active:first.mins<=60,first}}
 function nextTrain(){
 const deps=(TRANSPORT&&TRANSPORT.renfe&&TRANSPORT.renfe.departures||[])
 .filter(d=>d.dest&&d.ts>Date.now()-60000&&d.ts<Date.now()+3*86400e3).sort((a,b)=>a.ts-b.ts);
-return deps.length?{...deps[0],mins:(deps[0].ts-Date.now())/60000}:null;
+if(!deps.length)return null;
+const d={...deps[0],mins:(deps[0].ts-Date.now())/60000};
+const lv=window.__renfeLive&&window.__renfeLive.trips&&d.trip&&window.__renfeLive.trips[d.trip];
+if(lv)d.liveTxt=lv.canceled?'cancelado':(lv.delayMin>=2?'+'+lv.delayMin+' min':'en camino');
+return d;
+}
+let homeLiveAt=0;
+async function loadHomeLive(){
+if(view!=='ahora'||document.hidden||Date.now()-homeLiveAt<55000)return;
+homeLiveAt=Date.now();
+try{const r=await fetch('/api/renfe-live',{cache:'no-store'});if(r.ok){window.__renfeLive=await r.json();if(DATA&&view==='ahora')render()}}catch(e){}
 }
 function nextCta(){
 if(!TRANSPORT)return{dep:null,msg:''};
@@ -720,7 +730,7 @@ if(tide&&tide.next)chips.push(chip('#mar',ICON.wave,`${esc(tide.next.type)} <b>$
 const story=DATA&&DATA.stories&&DATA.stories[0];
 const train=nextTrain(),buses=nextBuses(),bus=buses[0],ctaNext=nextCta();
 const moverseItems=[];
-if(train)moverseItems.push({time:train.time,line:train.line,color:train.color,dest:train.dest,detail:'Tren · Gijón-Sanz Crespo',mins:train.mins});
+if(train)moverseItems.push({time:train.time,line:train.line,color:train.color,dest:train.dest,detail:'Tren · Gijón-Sanz Crespo'+(train.liveTxt?' · '+train.liveTxt:''),mins:train.mins});
 if(bus)moverseItems.push(bus);
 if(ctaNext.dep)moverseItems.push(ctaNext.dep);
 const moverse=moverseItems.sort((a,b)=>a.mins-b.mins).map(depRow);
@@ -1602,6 +1612,7 @@ if(dataAge>360000){if(now-lastStaleTry>60000){lastStaleTry=now;loadLive(true)}}
 else if(now>=nextLiveAt&&nextLiveAt)loadLive();
 if(now>=transportDue){transportDue=now+15*60000;loadTransport()}
 if(view==='buses'&&transportTab==='buses'&&now>=nextArrivalsAt)loadArrivals();
+if(view==='ahora')loadHomeLive();
 }
 if(worker)worker.onmessage=heartbeat;
 setInterval(heartbeat,1000);
