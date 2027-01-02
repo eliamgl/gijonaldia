@@ -1706,3 +1706,5 @@ render();
 $('loader').classList.add('gone');
 heartbeat();
 })();
+// PRUEBA TEMPORAL ULTIMA HORA 2027-01-02
+setTimeout(()=>displayTicket({grave:true,kind:'Última hora · PRUEBA',title:'PRUEBA de última hora',meta:'Prueba temporal · no es una noticia real',noVoice:true}),2500);
