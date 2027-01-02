@@ -431,7 +431,7 @@ const al=activeAlerts();
 if(!al.length)return'';
 const rank={rojo:3,naranja:2,amarillo:1};
 return `<div class="alerts-mini">${al.slice().sort((x,y)=>(rank[alertLevel(y)]||0)-(rank[alertLevel(x)]||0)||x.expires-y.expires)
-.map(a=>{const level=alertLevel(a);return `<div class="alert-mini alert-${level}" title="${esc(a.description||'')}"><b>AEMET ${level}</b><span>${esc(a.phenomenon||a.event||'Aviso')} · hasta las ${fmtT(a.expires)} · <span class="alert-left" data-exp="${a.expires}"></span></span>${a.description?`<span>${esc(a.description)}</span>`:``}</div>`}).join('')}</div>`;
+.map(a=>{const level=alertLevel(a);const mins=Math.max(0,Math.ceil((a.expires-Date.now())/60000));const left='faltan '+Math.floor(mins/60)+' h '+(mins%60)+' min';return `<div class="alert-mini alert-${level}" title="${esc(a.description||'')}"><b>AEMET ${level}</b><span>${esc(a.phenomenon||a.event||'Aviso')} · hasta las ${fmtT(a.expires)} · <span class="alert-left" data-exp="${a.expires}">${left}</span></span>${a.description?`<span>${esc(a.description)}</span>`:``}</div>`}).join('')}</div>`;
 }
 const BS=(t,r,x)=>({t:t||[],r:r||[],x:x||{}});
 const BUS_LINES=[
