@@ -588,6 +588,11 @@ if(md===1225||md===101)return true;
 // Día normal con primera salida a las 09:30 o más tarde, muchas líneas
 // tardías o servicio que acaba pronto = horario festivo servido por
 // error (26/12/2026); manda el patrón verificado.
+const dow=new Date(sched.date+'T12:00:00Z').getUTCDay();
+// Sábado/domingo ninguna diurna sale antes de las 06:20: si el
+// «horario de hoy» trae salidas laborables de madrugada (2/1/2027),
+// es el día anterior y manda el patrón de fin de semana.
+if((dow===0||dow===6)&&earliest<370)return false;
 return earliest<570&&lateCore<6&&latest>=1200}
 function nextBuses(){
 const now=madridNow(),minsNow=now.getHours()*60+now.getMinutes()+now.getSeconds()/60,out=[];
