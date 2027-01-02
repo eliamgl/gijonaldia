@@ -480,7 +480,7 @@ footer .info-link{display:block;margin:8px auto 0;font-size:13.5px;font-weight:6
   <div class="t-bar" aria-hidden="true"><i></i></div>
 </div>
 
-<script src="/app.js?v=cf14"></script>
+<script src="/app.js?v=cf15"></script>
 <script>
 /* Renfe en directo + interurbanos CTA (sin tocar app.js):
    - Retrasos/andén/cancelado de Renfe (GTFS-RT oficial vía /api/renfe-live)
@@ -524,7 +524,7 @@ function bannerHTML(){
     var cta=transport&&transport.cta;
     if(!cta||!cta.departures||!cta.departures.length||(cta.validTo&&cta.validTo<hoy))
       msgs.push('Interurbanos CTA: servicio no disponible temporalmente · estamos intentando recuperarlo.');
-    else if(cta.checkedAt&&Date.now()-cta.checkedAt>2*3600e3)
+    else if(cta.checkedAt&&Date.now()-cta.checkedAt>4*3600e3)
       msgs.push('Interurbanos CTA: no se ha podido actualizar · último horario bueno de las '+horaDe(cta.checkedAt)+'.');
   }else{
     var seg=document.querySelector('#view-buses .seg');
@@ -533,7 +533,7 @@ function bannerHTML(){
       var r=transport&&transport.renfe;
       if(!r||!r.departures||!r.departures.length||(r.validTo&&r.validTo<hoy))
         msgs.push('Trenes Renfe: servicio no disponible temporalmente · estamos intentando recuperarlo.');
-      else if(r.checkedAt&&Date.now()-r.checkedAt>2*3600e3)
+      else if(r.checkedAt&&Date.now()-r.checkedAt>4*3600e3)
         msgs.push('Trenes Renfe: no se ha podido actualizar · último horario bueno de las '+horaDe(r.checkedAt)+'.');
       if(renfeLive&&(renfeLive.error||!renfeLive.feedTs||Date.now()-renfeLive.feedTs>5*60000||
           (renfeLive.fresh&&(!renfeLive.fresh.tuLd||!renfeLive.fresh.vp))))
