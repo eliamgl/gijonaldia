@@ -3,7 +3,7 @@
    la cáscara (iconos y manifiesto); la página y las APIs van siempre
    a la red, para que «en directo» siga siendo en directo. */
 const CACHE = 'gijon-al-dia-cascara-v1';
-const CASCARA = ['/site.webmanifest', '/icon.svg'];
+const CASCARA = ['/site.webmanifest', '/icon.svg', '/icon-192.png', '/icon-512.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CASCARA)).then(() => self.skipWaiting()));
