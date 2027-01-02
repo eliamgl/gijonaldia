@@ -709,7 +709,7 @@ const sky=f?WCODE[f.current.weather_code]||'':'';
 const chips=[];
 const chip=(href,icon,main,src)=>`<a class="chip" href="${href}">${icon}<span class="chip-text"><span class="chip-main">${main}</span><span class="src">${src}</span></span></a>`;
 if(h)chips.push(chip('#tiempo',ICON.drop,`<b data-flash>${int(h.v)}%</b> humedad`,fmtT(h.ts)));
-if(w)chips.push(chip('#tiempo',ICON.wind,`Viento <b data-flash>${int(w.v)} km/h</b> ${cardinal(w.dir)}`,fmtT(w.ts)));
+if(w)chips.push(chip('#tiempo',ICON.wind,`Viento <b data-flash>${int(w.v)} km/h</b> ${cardinal(w.dir)}${w.gust!=null?' · racha máx. hoy <b>'+int(w.gust)+' km/h</b>':''}`,fmtT(w.ts)));
 const mi=measuredAirIndex();if(cat)chips.push(chip('#aire',ICON.air,`Aire · <b style="color:${cat.color}">${esc(cat.name)}${mi?' · índice '+mi.index:''}</b>`,`${mi?'manda '+esc(mi.label)+' · ':''}medido`));
 if(tide&&tide.next)chips.push(chip('#mar',ICON.wave,`${esc(tide.next.type)} <b>${fmtT(tide.next.ts)}</b>`,`El Musel${tide.h!=null?' · '+num(tide.h,2)+' m '+(tide.rising?'subiendo':'bajando'):''}`));
 const story=DATA&&DATA.stories&&DATA.stories[0];
