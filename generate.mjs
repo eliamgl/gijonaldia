@@ -54,10 +54,10 @@ async function runHandler(path) {
   return out;
 }
 const PIECES = [
-  ["transport", "./src/transport.js", 3 * 3600e3],
-  ["emtusaSchedule", "./src/emtusa-schedule.js", 6 * 3600e3],
-  ["emtusaNotices", "./src/emtusa-notices.js", 3600e3],
-  ["ctaNotices", "./src/cta-notices.js", 3600e3],
+  ["transport", "./src/transport.js", 30 * 60e3],
+  ["emtusaSchedule", "./src/emtusa-schedule.js", 3600e3],
+  ["emtusaNotices", "./src/emtusa-notices.js", 15 * 60e3],
+  ["ctaNotices", "./src/cta-notices.js", 15 * 60e3],
 ];
 mkdirSync("data", { recursive: true });
 const bundle = {};
