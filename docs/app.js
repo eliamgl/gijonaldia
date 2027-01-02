@@ -84,6 +84,24 @@ transport:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-wid
 news:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="15" height="15" rx="2"/><path d="M18 9h2a1 1 0 0 1 1 1v8a2 2 0 0 1-2 2M7 9h7M7 13h7M7 17h4"/></svg>'
 };
 let DATA=null;let freshLoaded=false;
+// Apellido Sánchez-Gijón no es la ciudad: fuera en ticker, Noticias, Ahora y tarjeta de noticia nueva
+const MEDIOS_GIJON=new Set(['El Comercio','La Nueva España','miGijón','La Voz de Asturias','RTPA','Radiotelevisión del Principado de Asturias','Cadena SER','COPE','Onda Cero','Real Sporting','Ayuntamiento','El Folio','Gijón Radio TV','Nortes','La Voz de Gijón','EFE','Europa Press']);
+function noticiaFuera(i){
+if(!i)return true;
+const texto=((i.title||'')+' '+(i.desc||'')+' '+(i.cats||'')+' '+(i.link||''));
+const sinApellido=texto.replace(/s[áa]nchez[\s\-–—]+gij[óo]n/gi,'Sánchez');
+if(/s[áa]nchez[\s\-–—]+gij[óo]n/i.test(texto)&&!/gij[óo]n|xix[óo]n/i.test(sinApellido))return true;
+if(MEDIOS_GIJON.has(i.source))return false;
+const norm=sinApellido.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+return !/\b(gijon|xixon|gijones|sporting|molinon|musel|cimavilla|san lorenzo|emtusa|arbeyal|poniente)\b/.test(norm);
+}
+function filtrarNoticias(d){
+if(!d)return d;
+if(d.headlines)d.headlines=d.headlines.filter(i=>!noticiaFuera(i));
+if(d.stories)d.stories=d.stories.filter(s=>{const items=(s.items&&s.items.length?s.items:[s.lead]).filter(i=>!noticiaFuera(i));if(!items.length)return false;s.items=items;if(noticiaFuera(s.lead))s.lead=items[0];return true;});
+return d;
+}
+
 let TRANSPORT=null;
 let view='ahora';
 let transportTab='buses';
@@ -1412,9 +1430,7 @@ function readCache(key,maxAge){try{const v=localStorage.getItem(key);if(!v)retur
 let liveInflight=false,liveFails=0,liveCtrl=null,liveGen=0,lastStaleTry=0;
 let storiesAdmittedAt=0;
 function stabilizeStories(prev,fresh){
-// Apellido Sánchez-Gijón no es la ciudad: fuera si no hay otro Gijón
-const soloApellido=i=>{const x=((i&&i.title)||'')+' '+((i&&i.desc)||'');return /s[áa]nchez[\s\-–—]+gij[óo]n/i.test(x)&&!/gij[óo]n|xix[óo]n/i.test(x.replace(/s[áa]nchez[\s\-–—]+gij[óo]n/gi,''))};
-if(fresh){fresh.headlines=(fresh.headlines||[]).filter(i=>!soloApellido(i));fresh.stories=(fresh.stories||[]).filter(s=>!soloApellido(s.lead)&&!(s.items||[]).every(i=>soloApellido(i)))}
+filtrarNoticias(fresh);filtrarNoticias(prev);
 if(!prev||!prev.stories||!prev.stories.length||!fresh.stories||!fresh.stories.length){
 storiesAdmittedAt=Date.now();return fresh;
 }
@@ -1682,7 +1698,7 @@ view=RENDER[location.hash.slice(1)]?location.hash.slice(1):'ahora';
 transportDue=Date.now()+15*60000;
 const cachedLive=readCache('gijon-live-v2',360000),cachedTransport=readCache('gijon-transport-v1',3600000);
 if(cachedTransport)TRANSPORT=cachedTransport;
-if(cachedLive&&cachedLive.stories&&Date.now()-(cachedLive.generatedAt||0)<360000)DATA=cachedLive;
+if(cachedLive&&cachedLive.stories&&Date.now()-(cachedLive.generatedAt||0)<360000)DATA=filtrarNoticias(cachedLive);
 const liveP=loadLive();
 loadTransport();
 if(DATA){
