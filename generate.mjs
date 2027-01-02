@@ -61,21 +61,26 @@ for (const [key, path, ttl] of PIECES) {
     try { cached = JSON.parse(readFileSync(cacheFile, "utf8")); } catch {}
   }
   const age = cached && cached._at ? Date.now() - cached._at : Infinity;
-  if (age < ttl && cached.data) { bundle[key] = cached.data; continue; }
+  // Una pieza con fecha (horario EMTUSA) no cruza de día en caché:
+  // el laborable del viernes no puede servirse el sábado de madrugada.
+  const todayMadrid = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid',
+    year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+  const staleDate = !!(cached && cached.data && cached.data.date && cached.data.date !== todayMadrid);
+  if (age < ttl && cached.data && !staleDate) { bundle[key] = cached.data; continue; }
   try {
     const data = await runHandler(path);
     const good = data && data.auto !== false;
     if (good) {
       bundle[key] = data;
       writeFileSync(cacheFile, JSON.stringify({ _at: Date.now(), data }));
-    } else if (cached && cached.data) {
+    } else if (cached && cached.data && !staleDate) {
       bundle[key] = cached.data;
     } else if (data) {
       bundle[key] = data;
     }
   } catch (e) {
     console.log("bundle", key, "falló:", String(e && e.message || e));
-    if (cached && cached.data) bundle[key] = cached.data;
+    if (cached && cached.data && !staleDate) bundle[key] = cached.data;
   }
 }
 payload.transportBundle = bundle;
