@@ -37,8 +37,16 @@ if (prevPayload) {
       && Date.now() - prevPayload.weather.fetchedAt < 3 * 3600e3) payload.weather = prevPayload.weather;
   if (!payload.airMeasured && prevPayload.airMeasured && prevPayload.airMeasured.latest
       && Date.now() - prevPayload.airMeasured.latest < 6 * 3600e3) payload.airMeasured = prevPayload.airMeasured;
-  if ((!payload.alerts || !payload.alerts.length) && prevPayload.alerts)
+  // Avisos: solo sembrar si la fuente falló (null); vacío confirmado
+  // significa que AEMET ya no tiene aviso y no debe resucitar.
+  if (payload.alerts == null && prevPayload.alerts)
     payload.alerts = prevPayload.alerts.filter(a => a.expires > Date.now());
+  if ((!payload.stories || !payload.stories.length) && prevPayload.stories
+      && prevPayload.generatedAt && Date.now() - prevPayload.generatedAt < 30 * 60e3) {
+    payload.stories = prevPayload.stories;
+    payload.headlines = prevPayload.headlines;
+    payload.diag = prevPayload.diag;
+  }
 }
 // Somió caducado (>2 h de medición) no manda aunque venga en payload.
 if (payload.citizen && payload.citizen.latest
@@ -68,10 +76,10 @@ async function runHandler(path) {
   return out;
 }
 const PIECES = [
-  ["transport", "./src/transport.js", 30 * 60e3],
-  ["emtusaSchedule", "./src/emtusa-schedule.js", 3600e3],
-  ["emtusaNotices", "./src/emtusa-notices.js", 15 * 60e3],
-  ["ctaNotices", "./src/cta-notices.js", 15 * 60e3],
+  ["transport", "./src/transport.js", 2 * 3600e3],
+  ["emtusaSchedule", "./src/emtusa-schedule.js", 6 * 3600e3],
+  ["emtusaNotices", "./src/emtusa-notices.js", 3600e3],
+  ["ctaNotices", "./src/cta-notices.js", 3600e3],
 ];
 mkdirSync("data", { recursive: true });
 const bundle = {};
@@ -83,7 +91,7 @@ for (const [key, path, ttl] of PIECES) {
   }
   if (!cached && prevPayload && prevPayload.transportBundle
       && prevPayload.transportBundle[key]) {
-    cached = { _at: 0, data: prevPayload.transportBundle[key] };
+    cached = { _at: prevPayload.transportBundle[key].checkedAt || prevPayload.transportBundle[key].generatedAt || prevPayload.generatedAt || 0, data: prevPayload.transportBundle[key] };
   }
   const age = cached && cached._at ? Date.now() - cached._at : Infinity;
   // Una pieza con fecha (horario EMTUSA) no cruza de día en caché:
@@ -94,7 +102,9 @@ for (const [key, path, ttl] of PIECES) {
   if (age < ttl && cached.data && !staleDate) { bundle[key] = cached.data; continue; }
   try {
     const data = await runHandler(path);
-    const good = data && data.auto !== false;
+    const good = data && data.auto !== false && (key !== "transport"
+      || ((data.renfe && data.renfe.departures && data.renfe.departures.length)
+       || (data.cta && data.cta.departures && data.cta.departures.length)));
     if (good) {
       bundle[key] = data;
       writeFileSync(cacheFile, JSON.stringify({ _at: Date.now(), data }));

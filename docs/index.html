@@ -393,7 +393,7 @@ footer .info-link{display:block;margin:8px auto 0;font-size:13.5px;font-weight:6
     <div class="ticker-tag" id="tickerTag"><span class="dot"></span><span id="tickerTagTxt">EN DIRECTO</span></div>
     <div class="ticker-view"><div class="ticker-track" id="tickerTrack"></div></div>
   </div>
-  <div class="updated-line"><span id="updatedAgo"></span> <button id="updInfo" class="upd-info" type="button" aria-label="Cada cuánto se actualiza" aria-expanded="false">i</button><div id="updPop" class="upd-pop" hidden>Noticias, tiempo, mareas y avisos se actualizan cada 5 minutos, en el minuto redondo. Entre medias, la temperatura y los avisos se refrescan solos. Autobuses y trenes, en tiempo real.</div></div>
+  <div class="updated-line"><span id="updatedAgo"></span> <button id="updInfo" class="upd-info" type="button" aria-label="Cada cuánto se actualiza" aria-expanded="false">i</button><div id="updPop" class="upd-pop" hidden>Noticias, tiempo, mareas y avisos se actualizan cada 5 minutos, en el minuto redondo. Autobuses y trenes, en tiempo real.</div></div>
 </div>
 
 <header>
@@ -425,7 +425,7 @@ footer .info-link{display:block;margin:8px auto 0;font-size:13.5px;font-weight:6
       <h2 id="infoTitle">Qué es <b>Gijón</b> al día</h2>
     </div>
     <p>Soy Eliam. Hice esta web para ver Gijón en directo en una sola pantalla. Lo esencial primero, sin ruido.</p>
-    <p>Con la página abierta, los datos se actualizan solos cada 5 minutos, en el minuto redondo; entre medias, la temperatura y los avisos se refrescan solos, y autobuses y trenes van en tiempo real. Si una fuente falla, no invento el dato: se queda el último bueno con su hora, o desaparece.</p>
+    <p>Con la página abierta, los datos se actualizan solos cada 5 minutos, en el minuto redondo; autobuses y trenes van en tiempo real. Si una fuente falla, no invento el dato: se queda el último bueno con su hora, o desaparece.</p>
     <h3>Cómo funciona</h3>
     <p><b>Los datos son públicos y consultables en su fuente.</b> Sin claves y sin datos privados tuyos. Aquí solo se leen, se cruzan y se ordenan. Toca cada fuente para comprobarla.</p>
     <div class="flow" aria-label="Cómo llegan los datos a tu pantalla">
@@ -453,11 +453,11 @@ footer .info-link{display:block;margin:8px auto 0;font-size:13.5px;font-weight:6
       <div class="flow-arrow" aria-hidden="true">↓</div>
       <div class="flow-step">
         <div class="flow-t"><span class="live-dot"></span>3 · Tu pantalla</div>
-        <p><b>En directo con la página abierta</b>: transporte en tiempo real, el resto cada 5 minutos en el minuto redondo, y entre medias un refresco ligero de temperatura y avisos. Sin cuentas, sin claves y sin datos privados tuyos.</p>
+        <p><b>En directo con la página abierta</b>: transporte en tiempo real, el resto cada 5 minutos en el minuto redondo. Sin cuentas, sin claves y sin datos privados tuyos.</p>
       </div>
     </div>
     <h3>Sin monetizar</h3>
-    <p>No gano dinero con esta web. Sin publicidad. Solo analíticas anónimas de Cloudflare, sin cookies ni seguimiento. Es gratuita.</p>
+    <p>No gano dinero con esta web. Sin publicidad. Sin analíticas, sin cookies ni seguimiento. Es gratuita.</p>
     <h3>Para que quede claro</h3>
     <p>Es un proyecto personal. No es la web oficial del Ayuntamiento ni de ningún medio.</p>
     <p>Los datos vienen de fuera y pueden fallar o llegar tarde. Para avisos oficiales: <b>AEMET y el 112</b>.</p>
@@ -480,7 +480,7 @@ footer .info-link{display:block;margin:8px auto 0;font-size:13.5px;font-weight:6
   <div class="t-bar" aria-hidden="true"><i></i></div>
 </div>
 
-<script src="/app.js?v=cf16"></script>
+<script src="/app.js?v=cf17"></script>
 <script>
 /* Renfe en directo + interurbanos CTA (sin tocar app.js):
    - Retrasos/andén/cancelado de Renfe (GTFS-RT oficial vía /api/renfe-live)
@@ -509,7 +509,7 @@ function manana(ts){
 }
 function fetchJSON(u){return fetch(u,{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})}
 function loadTransport(){fetchJSON('/api/transport').then(function(d){transport=d;apply()}).catch(function(){})}
-function loadLive(){fetchJSON('/api/renfe-live').then(function(d){renfeLive=d;apply()}).catch(function(){renfeLive={error:'sin respuesta'};apply()})}
+function loadLive(){if(document.hidden||(typeof view!=='undefined'&&view!=='buses'))return;adifConnect();fetchJSON('/api/renfe-live').then(function(d){renfeLive=d;apply()}).catch(function(){renfeLive={error:'sin respuesta'};apply()})}
 function loadSched(){fetchJSON('/api/emtusa-schedule?v=3').then(function(d){emtusaSched=d;apply()}).catch(function(){emtusaSched={auto:false};apply()})}
 function loadCtaNotices(){fetchJSON('/api/cta-notices').then(function(d){ctaNotices=d;apply()}).catch(function(){})}
 function hoyMadrid(){return new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())}
@@ -933,17 +933,17 @@ document.addEventListener('visibilitychange',function(){
     clearTimeout(adifRetryTimer);adifRetryTimer=null;
     if(adifWs){var w=adifWs;adifWs=null;try{w.close()}catch(e){}}
   }else{
-    adifRetryMs=5000;adifConnect();
+    adifRetryMs=5000;if(typeof view!=='undefined'&&view==='buses')adifConnect();
   }
 });
-adifConnect();
+if(location.hash==='#buses')adifConnect();
 
 loadTransport();loadLive();loadSched();loadCtaNotices();
 setInterval(loadLive,30000);
-setInterval(loadTransport,10*60000);
+setInterval(loadTransport,15*60000);
 setInterval(loadSched,15*60000);
 setInterval(loadCtaNotices,15*60000);
-setInterval(apply,5000);
+setInterval(function(){if(!document.hidden&&typeof view!=='undefined'&&view==='buses')apply()},5000);
 apply();
 })();
 </script>
