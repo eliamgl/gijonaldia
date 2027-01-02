@@ -96,6 +96,12 @@ function sanitySchedule(lines, today) {
     }
   }
   if (withService < 12 || total < 200) return { ok: false, reason: 'horario incompleto' };
+  // Fin de semana ninguna línea diurna sale antes de las 06:20; si la
+  // fuente sirve el horario laborable de ayer (pasó el sábado
+  // 2/1/2027 de madrugada: línea 12 a las 05:15), se descarta y
+  // manda el patrón de sábado verificado.
+  const dow = new Date(today + 'T12:00:00Z').getUTCDay();
+  if ((dow === 0 || dow === 6) && earliest < 370) return { ok: false, reason: 'horario laborable en fin de semana' };
   if (!christmasFirst && earliest >= 570) return { ok: false, reason: 'primera salida festiva en día normal' };
   if (!christmasFirst && lateCore >= 6) return { ok: false, reason: 'demasiadas líneas empiezan tarde' };
   if (!christmasFirst && latest < 1200) return { ok: false, reason: 'servicio termina demasiado pronto' };
