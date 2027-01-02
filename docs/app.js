@@ -1412,6 +1412,9 @@ function readCache(key,maxAge){try{const v=localStorage.getItem(key);if(!v)retur
 let liveInflight=false,liveFails=0,liveCtrl=null,liveGen=0,lastStaleTry=0;
 let storiesAdmittedAt=0;
 function stabilizeStories(prev,fresh){
+// Apellido Sánchez-Gijón no es la ciudad: fuera si no hay otro Gijón
+const soloApellido=i=>{const x=((i&&i.title)||'')+' '+((i&&i.desc)||'');return /s[áa]nchez[\s\-–—]+gij[óo]n/i.test(x)&&!/gij[óo]n|xix[óo]n/i.test(x.replace(/s[áa]nchez[\s\-–—]+gij[óo]n/gi,''))};
+if(fresh){fresh.headlines=(fresh.headlines||[]).filter(i=>!soloApellido(i));fresh.stories=(fresh.stories||[]).filter(s=>!soloApellido(s.lead)&&!(s.items||[]).every(i=>soloApellido(i)))}
 if(!prev||!prev.stories||!prev.stories.length||!fresh.stories||!fresh.stories.length){
 storiesAdmittedAt=Date.now();return fresh;
 }
