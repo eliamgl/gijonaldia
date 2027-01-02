@@ -508,7 +508,7 @@ function manana(ts){
   return f.format(new Date(ts))!==f.format(new Date());
 }
 function fetchJSON(u){return fetch(u,{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})}
-function loadTransport(){fetchJSON('/api/transport').then(function(d){transport=d;apply()}).catch(function(){})}
+function loadTransport(){fetchJSON('/api/transport').then(function(d){transport=d;apply();paintHomeTrain()}).catch(function(){})}
 var lastLiveAt=0;
 function loadLive(){if(document.hidden||(typeof view!=='undefined'&&view!=='buses'&&view!=='ahora'))return;
 if(view==='ahora'&&Date.now()-lastLiveAt<55000)return;
@@ -772,6 +772,10 @@ function paintHomeTrain(){
     var old=row.querySelector('.live-badge');
     if(!dep){if(old)old.remove();return}
     var b=badgeFor(dep);
+    if(!b&&renfeLive&&renfeLive.trips&&dep.trip&&renfeLive.trips[dep.trip]){
+      var lv=renfeLive.trips[dep.trip];
+      b=lv.canceled?{text:'cancelado',cls:'bad'}:(lv.delayMin>=2?{text:'+'+lv.delayMin+' min',cls:lv.delayMin>=10?'bad':'late'}:{text:'en camino',cls:''});
+    }
     if(!b){if(old)old.remove();return}
     if(!old){old=document.createElement('span');var host=row.querySelector('.dest span')||row.querySelector('.dest');if(!host)return;host.appendChild(old)}
     old.className='live-badge'+(b.cls?' '+b.cls:'');
