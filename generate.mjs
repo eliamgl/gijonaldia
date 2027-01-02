@@ -16,12 +16,19 @@ let citizenCached = null;
 if (existsSync(citizenCacheFile)) {
   try { citizenCached = JSON.parse(readFileSync(citizenCacheFile, "utf8")); } catch {}
 }
-if (!citizenCached && !payload.citizen) {
-  try {
-    const r = await fetch("https://raw.githubusercontent.com/eliamgl/gijonaldia/datos/live.json?t=" + Date.now());
-    if (r.ok) citizenCached = (await r.json()).citizen || null;
-  } catch {}
-}
+// Bandeja anterior publicada: semilla de Somió y del bundle cuando
+// arranca un robot nuevo sin caché local. Sin esto, un relevo dejaba
+// piezas vacías y Cloudflare caía al respaldo estático viejo (cartel
+// CTA de las 03:13 la noche de la mudanza).
+let prevPayload = null;
+try {
+  const r = await fetch("https://raw.githubusercontent.com/eliamgl/gijonaldia/datos/live.json?t=" + Date.now());
+  if (r.ok) prevPayload = await r.json();
+} catch {}
+if (!citizenCached && prevPayload) citizenCached = prevPayload.citizen || null;
+// Somió caducado (>2 h de medición) no manda aunque venga en payload.
+if (payload.citizen && payload.citizen.latest
+  && Date.now() - payload.citizen.latest > 2 * 3600e3) payload.citizen = null;
 if (payload.citizen) {
   writeFileSync(citizenCacheFile, JSON.stringify(payload.citizen));
 } else if (citizenCached && citizenCached.latest
@@ -60,6 +67,10 @@ for (const [key, path, ttl] of PIECES) {
   if (existsSync(cacheFile)) {
     try { cached = JSON.parse(readFileSync(cacheFile, "utf8")); } catch {}
   }
+  if (!cached && prevPayload && prevPayload.transportBundle
+      && prevPayload.transportBundle[key]) {
+    cached = { _at: 0, data: prevPayload.transportBundle[key] };
+  }
   const age = cached && cached._at ? Date.now() - cached._at : Infinity;
   // Una pieza con fecha (horario EMTUSA) no cruza de día en caché:
   // el laborable del viernes no puede servirse el sábado de madrugada.
@@ -84,6 +95,30 @@ for (const [key, path, ttl] of PIECES) {
   }
 }
 payload.transportBundle = bundle;
+
+// Filtro final de noticias en el generador (defensa en profundidad,
+// mismo criterio que docs/app.js): apellido Sánchez-Gijón no es la
+// ciudad y medio no local sin marcador gijonés en titular/enlace,
+// fuera. La de ABC «Las famosas…» entraba en la bandeja y solo la
+// quitaba la pantalla; ya no viaja ni en los datos.
+const MEDIOS_GIJON = new Set(['El Comercio','La Nueva España','miGijón','La Voz de Asturias','RTPA','Radiotelevisión del Principado de Asturias','Cadena SER','COPE','Onda Cero','Real Sporting','Ayuntamiento','El Folio','Gijón Radio TV','Nortes','La Voz de Gijón','EFE','Europa Press']);
+const noticiaFuera = i => {
+  if (!i) return true;
+  const texto = ((i.title || '') + ' ' + (i.desc || '') + ' ' + (i.cats || '') + ' ' + (i.link || ''));
+  const sinApellido = texto.replace(/s[áa]nchez[\s\-–—]+gij[óo]n/gi, 'Sánchez');
+  if (/s[áa]nchez[\s\-–—]+gij[óo]n/i.test(texto) && !/gij[óo]n|xix[óo]n/i.test(sinApellido)) return true;
+  if (MEDIOS_GIJON.has(i.source)) return false;
+  const norm = sinApellido.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  return !/\b(gijon|xixon|gijones|sporting|molinon|musel|cimavilla|san lorenzo|emtusa|arbeyal|poniente)\b/.test(norm);
+};
+if (payload.headlines) payload.headlines = payload.headlines.filter(i => !noticiaFuera(i));
+if (payload.stories) payload.stories = payload.stories.filter(st => {
+  const items = (st.items && st.items.length ? st.items : [st.lead]).filter(i => !noticiaFuera(i));
+  if (!items.length) return false;
+  st.items = items;
+  if (noticiaFuera(st.lead)) st.lead = items[0];
+  return true;
+});
 writeFileSync("data/live.json", JSON.stringify(payload));
 console.log("live.json generado", new Date(payload.generatedAt).toISOString(),
   "bundle:", Object.keys(bundle).join(","));
