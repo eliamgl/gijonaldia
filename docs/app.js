@@ -1094,7 +1094,7 @@ const t=tempNow(),h=humNow(),w=windNow(),tide=tideNow(),f=forecast(),cur=marine(
 const a=airM(),rain=a&&a.rainMeasured,c=citizen();
 const now=madridNow();
 const datos=[];
-datos.push('<b>Ahora en Gijón</b> '+now.toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long',timeZone:TZ}));
+datos.push('<b>Gijón</b> hoy es '+['domingo','lunes','martes','miércoles','jueves','viernes','sábado'][now.getDay()]+' '+String(now.getDate()).padStart(2,'0')+'/'+String(now.getMonth()+1).padStart(2,'0')+'/'+now.getFullYear()+' · '+String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0'));
 if(t)datos.push('<b>Temperatura</b> '+num(t.v,1)+'°'+(f?' · sensación '+num(f.current.apparent_temperature,0)+'° · '+esc(WCODE[f.current.weather_code]||''):'')+(h?' · humedad '+int(h.v)+'%':''));
 if(w)datos.push('<b>Viento · Gijón</b> '+int(w.v)+' km/h del '+cardinal(w.dir)+(w.gust?' · racha máxima hoy '+int(w.gust)+' km/h':''));
 if(rain)datos.push('<b>Lluvia · Gijón</b> '+(rain.raining?'está lloviendo':'sin lluvia en la última hora')+' · última hora '+num(rain.lastHour,1)+' mm · hoy '+num(rain.today,1)+' mm');
