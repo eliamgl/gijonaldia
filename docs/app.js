@@ -710,7 +710,7 @@ const d=deps[0],kind=d.kind||(/búho/i.test(d.detail||'')?'Búho':/huca/i.test(d
 let detail=(d.detail||'').replace(/ · vía /g,' · por ');
 if(detail.indexOf(kind+' · ')===0)detail=detail.slice(kind.length+3);
 else if(detail===kind)detail='';
-const msg=cta.checkedAt&&Date.now()-cta.checkedAt>4*3600e3?'Interurbanos CTA: no se ha podido actualizar · último horario bueno de las '+fmtT(cta.checkedAt)+'.':'';
+const msg=cta.checkedAt&&Date.now()-cta.checkedAt>12*3600e3?'Interurbanos CTA: no se ha podido actualizar · último horario bueno de las '+fmtT(cta.checkedAt)+'.':'';
 return{dep:{time:d.time,line:'CTA',color:'#2fb9d8',dest:d.dest,kind,detail:detail||'Interurbano CTA',mins:(d.ts-Date.now())/60000,tomorrow:new Intl.DateTimeFormat('en-CA',{timeZone:TZ,year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(d.ts))!==madridToday()},msg};
 }
 function viewAhora(){
