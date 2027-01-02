@@ -765,7 +765,7 @@ function ctaHTML(){
 
 function paintHomeTrain(){
   if(!transport||!transport.renfe)return;
-  var deps=(transport.renfe.departures||[]).filter(function(d){return d.dest&&d.ts>Date.now()-60000&&d.ts<Date.now()+3*86400e3}).slice(0,3);
+  var deps=(transport.renfe.departures||[]).filter(function(d){return d.dest&&d.ts>Date.now()-60000&&d.ts<Date.now()+3*86400e3}).sort(function(a,b){return a.ts-b.ts}).slice(0,3);
   var byKey={};deps.forEach(function(d){byKey['dep-'+d.line+'-'+d.time+'-'+d.dest]=d});
   document.querySelectorAll('.moverse .dep').forEach(function(row){
     var dep=byKey[row.getAttribute('data-k')];
