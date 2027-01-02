@@ -1485,7 +1485,7 @@ try{
 const rg=await fetch('https://raw.githubusercontent.com/eliamgl/gijonaldia/datos/live.json?t='+Date.now(),{cache:'no-store',signal:ctrl.signal});
 if(!rg.ok)throw new Error('github '+rg.status);
 fresh=await rg.json();
-if(fresh&&fresh.generatedAt&&Date.now()-fresh.generatedAt>290000){try{const ra=await fetch('https://api.github.com/repos/eliamgl/gijonaldia/contents/live.json?ref=datos',{cache:'no-store',headers:{Accept:'application/vnd.github.raw'},signal:ctrl.signal});if(ra.ok){const alt=await ra.json();if(alt&&alt.generatedAt>fresh.generatedAt)fresh=alt;}}catch(e){}}
+if(fresh&&fresh.generatedAt&&Date.now()-fresh.generatedAt>120000){try{const ra=await fetch('https://api.github.com/repos/eliamgl/gijonaldia/contents/live.json?ref=datos',{cache:'no-store',headers:{Accept:'application/vnd.github.raw'},signal:ctrl.signal});if(ra.ok){const alt=await ra.json();if(alt&&alt.generatedAt>fresh.generatedAt)fresh=alt;}}catch(e){}}
 if(!fresh||!fresh.generatedAt||Date.now()-fresh.generatedAt>12*60000)throw new Error('github viejo');
 rn={status:'rejected'};
 }catch(e){
@@ -1578,7 +1578,7 @@ if($('dateLine').textContent!==dateTxt)$('dateLine').textContent=dateTxt;
 const ua=$('updatedAgo');
 if(ua&&freshLoaded&&DATA&&DATA.generatedAt){
 const s=Math.max(0,Math.round((now-DATA.generatedAt)/1000));
-const txt=(s>290)?'actualizando…':'actualizado hace '+(s<60?s+' s':Math.floor(s/60)+' min');
+const txt=(s>290||(liveInflight&&s>60))?'actualizando…':'actualizado hace '+(s<60?s+' s':Math.floor(s/60)+' min');
 if(ua.textContent!==txt)ua.textContent=txt;
 }
 const minKey=Math.floor(now/60000);const minChanged=minKey!==heartbeat._min;heartbeat._min=minKey;
@@ -1703,7 +1703,7 @@ view=RENDER[location.hash.slice(1)]?location.hash.slice(1):'ahora';
 transportDue=Date.now()+15*60000;
 const cachedLive=readCache('gijon-live-v2',360000),cachedTransport=readCache('gijon-transport-v1',3600000);
 if(cachedTransport)TRANSPORT=cachedTransport;
-if(cachedLive&&cachedLive.stories&&Date.now()-(cachedLive.generatedAt||0)<360000)DATA=filtrarNoticias(cachedLive);
+if(cachedLive&&cachedLive.stories&&Date.now()-(cachedLive.generatedAt||0)<120000)DATA=filtrarNoticias(cachedLive);
 const liveP=loadLive();
 loadTransport();
 if(DATA){
