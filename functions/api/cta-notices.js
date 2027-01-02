@@ -11,8 +11,8 @@ const LIVE = 'https://raw.githubusercontent.com/eliamgl/gijonaldia/datos/live.js
 // especiales) que nombra operadores con salidas desde Gijón. Titular corto,
 // fecha, fuente y enlace: no se copian textos largos ni se inventan avisos.
 const LIST_URLS = [
-  'https://www.ctaconecta.com/es/noticias/?c=avisos',
-  'https://www.ctaconecta.com/es/noticias/'
+  'https://www.ctaconecta.com/es/noticias/',
+  'https://www.ctaconecta.com/es/noticias/?c=avisos'
 ];
 const GIJON_OPERATORS = [
   'alsa', 'autobuses de langreo', 'la fresneda', 'villa excursiones',
@@ -156,13 +156,13 @@ async function ctaNotices() {
       const html = await fetchText(u, 8000);
       listOk = true;
       for (const c of parseCards(html)) if (!cardMap.has(c.url)) cardMap.set(c.url, c);
-      if (cardMap.size) break;
+      if ([...cardMap.values()].some(c => c.date && daysBetween(c.date, today) <= 60)) break;
     } catch (e) { /* se prueba el otro listado oficial */ }
   }
   if (!listOk) throw new Error('ctaconecta.com no ha respondido');
   const cards = [...cardMap.values()]
     .filter(c => !c.date || (daysBetween(c.date, today) >= 0 && daysBetween(c.date, today) <= 60))
-    .slice(0, 8);
+    .slice(0, 12);
   const notices = [];
   for (let i = 0; i < cards.length; i += 6) {
     const batch = cards.slice(i, i + 6);
@@ -188,7 +188,7 @@ async function ctaNotices() {
 export async function onRequest(context) {
   const url = new URL(context.request.url);
   const cache = caches.default;
-  const cacheKey = new Request(url.origin + url.pathname + '?v=2', { method: 'GET' });
+  const cacheKey = new Request(url.origin + url.pathname + '?v=3', { method: 'GET' });
   const hit = await cache.match(cacheKey);
   if (hit) return hit;
   let data = null;

@@ -638,6 +638,32 @@ function paintRenfe(view){
   });
 }
 
+/* Avisos oficiales Renfe que afectan a Asturias (huelga, obras,
+   frecuencias): tarjeta fuera de #view-buses, como la CTA, solo en
+   la pestaña Renfe y solo si Renfe ha publicado alguno. */
+function paintRenfeAlerts(view){
+  var seg=view.querySelector('.seg');
+  var trenesOn=seg&&seg.querySelector('[data-ttab="trenes"].on');
+  var alerts=(renfeLive&&renfeLive.alerts)||[];
+  var card=document.getElementById('renfeAlerts');
+  if(!trenesOn||!alerts.length){if(card)card.style.display='none';return}
+  if(!card){
+    card=document.createElement('div');card.className='card';card.id='renfeAlerts';
+    var bn=document.getElementById('svcBanner');
+    if(bn&&bn.style.display!=='none')bn.after(card);else view.after(card);
+  }
+  card.style.display=view.classList.contains('active')?'':'none';
+  var sig=alerts.map(function(a){return a.id+'|'+a.text}).join('~');
+  if(card.dataset.sig!==sig){
+    card.dataset.sig=sig;
+    card.innerHTML='<div class="label" style="font-size:12px">Avisos Renfe · Asturias</div>'
+      +alerts.map(function(a){
+        return '<p class="sub" style="margin-top:8px">'+esc(a.text)
+          +'<br><span style="color:var(--mut);font-size:13px">fuente oficial Renfe en directo</span></p>';
+      }).join('');
+  }
+}
+
 function ctaHTML(){
   var cta=transport&&transport.cta;
   var head='<div class="label">Próximas salidas · interurbanos CTA</div>';
@@ -797,6 +823,7 @@ function apply(){
     }else{
       if(ctaCard)ctaCard.style.display='none';
       paintRenfe(view);
+      paintRenfeAlerts(view);
       /* Patrón EMTUSA de respaldo: vigencia hasta el 20/01/2027. Si
          ese día llega y se sigue usando el patrón, la web avisa en
          vez de enseñar salidas caducadas como si nada. La lectura

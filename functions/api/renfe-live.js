@@ -16,6 +16,7 @@ const VP_URL = 'https://gtfsrt.renfe.com/vehicle_positions.json';
 // Larga distancia/AVE: mismo GTFS-RT oficial; aquí Renfe sí comunica delay.
 const TU_LD_URL = 'https://gtfsrt.renfe.com/trip_updates_LD.json';
 const VP_LD_URL = 'https://gtfsrt.renfe.com/vehicle_positions_LD.json';
+const ALERTS_URL = 'https://gtfsrt.renfe.com/alerts.json';
 const STATUSES = new Set(['INCOMING_AT', 'STOPPED_AT', 'IN_TRANSIT_TO']);
 
 async function fetchJSON(url) {
@@ -53,14 +54,46 @@ function sanePlatform(label) {
   return /^[0-9]{1,2}[A-Z]?$/.test(platform) ? platform : null;
 }
 
+// Avisos oficiales Renfe (huelgas, obras, frecuencias modificadas,
+// supresiones): solo los que afectan a Asturias/Gijón, por texto o por
+// ruta/viaje asturiano (prefijo 20) o parada de Gijón-Sanz Crespo.
+function asturianAlerts(feed, now) {
+  if (!feed || !Array.isArray(feed.entity)) return [];
+  const terms = /(gijon|xixon|asturias|oviedo|aviles|langreo|laviana|sanz crespo|astc[0-9])/;
+  const out = [];
+  for (const e of feed.entity) {
+    const a = e && e.alert;
+    if (!a) continue;
+    const tr = ((a.descriptionText && a.descriptionText.translation) || [])
+      .find(t => t.language === 'es') || ((a.descriptionText && a.descriptionText.translation) || [])[0];
+    const text = tr && tr.text ? String(tr.text).trim() : '';
+    if (!text) continue;
+    const norm = text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    const informed = a.informedEntity || [];
+    const asturianEntity = informed.some(x =>
+      (x.routeId && String(x.routeId).startsWith('20')) ||
+      (x.trip && x.trip.tripId && String(x.trip.tripId).startsWith('20')) ||
+      x.stopId === '15410');
+    if (!asturianEntity && !terms.test(norm)) continue;
+    const period = (a.activePeriod || [])[0] || {};
+    const start = period.start ? Number(period.start) * 1000 : null;
+    const end = period.end ? Number(period.end) * 1000 : null;
+    if (end && end < now) continue;
+    if (start && start > now + 7 * 86400e3) continue;
+    out.push({ id: e.id || null, text: text.slice(0, 500), start, end, effect: a.effect || null });
+  }
+  out.sort((x, y) => (y.start || 0) - (x.start || 0));
+  return out.slice(0, 5);
+}
+
 async function handler(req, res) {
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
   const now = Date.now();
   const settled = await Promise.allSettled([
-    fetchJSON(TU_URL), fetchJSON(VP_URL), fetchJSON(TU_LD_URL), fetchJSON(VP_LD_URL)
+    fetchJSON(TU_URL), fetchJSON(VP_URL), fetchJSON(TU_LD_URL), fetchJSON(VP_LD_URL), fetchJSON(ALERTS_URL)
   ]);
   const value = i => settled[i].status === 'fulfilled' ? settled[i].value : null;
-  const [tu, vp, tuLd, vpLd] = [value(0), value(1), value(2), value(3)];
+  const [tu, vp, tuLd, vpLd, alertsFeed] = [value(0), value(1), value(2), value(3), value(4)];
   const feeds = {
     cercaniasTripUpdates: feedTs(tu), cercaniasVehicles: feedTs(vp),
     largaDistanciaTripUpdates: feedTs(tuLd), largaDistanciaVehicles: feedTs(vpLd)
@@ -74,7 +107,7 @@ async function handler(req, res) {
     return res.status(200).json({
       generatedAt: now, feedTs: null, feeds, verified: false,
       source: 'GTFS-RT oficial de Renfe Cercanías y larga distancia (datos abiertos, CC BY 4.0)',
-      error: 'feeds Renfe no verificados o caducados', trips: {}
+      error: 'feeds Renfe no verificados o caducados', trips: {}, alerts: asturianAlerts(alertsFeed, now)
     });
   }
   const trips = {};
@@ -136,7 +169,7 @@ async function handler(req, res) {
     feedTs: fresh.tu ? feeds.cercaniasTripUpdates : null,
     feeds, fresh, verified: fresh.tu && fresh.tuLd,
     source: 'GTFS-RT oficial de Renfe Cercanías y larga distancia (datos abiertos, CC BY 4.0)',
-    trips
+    trips, alerts: asturianAlerts(alertsFeed, now)
   });
 };
 
