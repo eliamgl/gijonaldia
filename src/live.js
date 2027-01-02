@@ -191,9 +191,12 @@ function isStreamSEO(it) {
   return false;
 }
 function isLocal(it) {
-  const title = it.title || '', desc = it.desc || '', cats = it.cats || '';
+  // Apellido Sánchez-Gijón no es la ciudad: fuera antes de filtrar
+  const sinApellido = s => (s || '').replace(/s[áa]nchez[\s\-–—]+gij[óo]n/gi, 'Sánchez');
+  const title = sinApellido(it.title), desc = sinApellido(it.desc), cats = sinApellido(it.cats);
   let path = '';
   try { path = decodeURIComponent(new URL(it.link).pathname); } catch (e) { path = it.link || ''; }
+  path = sinApellido(path);
   const elsewhere = has(title, ELSEWHERE);
   const elsewhereContext = elsewhere || has(desc, ELSEWHERE) || has(path.replace(/[-_/]/g, ' '), ELSEWHERE) || has(cats, ELSEWHERE);
   const explicitTitle = has(title, CORE) || has(title, SAN_LORENZO) || has(title, SPORTING) || has(title, COAST_ALERT);
