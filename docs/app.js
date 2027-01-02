@@ -1179,9 +1179,9 @@ function playVoice(kind){
 if(!soundOn)return;
 const file=kind==='grave'?'/ultima-hora.mp3':'/noticia-nueva.mp3';
 try{
-if(!audioCache[file])audioCache[file]=new Audio(file);
-audioCache[file].currentTime=0;
-audioCache[file].play().catch(()=>{});
+const a=new Audio(file);a.preload='auto';
+audioCache[file]=a;
+a.play().catch(()=>{a.load();a.play().catch(()=>{})});
 }catch(e){}
 }
 let ticketQueue=[],ticketCurrent=null,ticketSwapTimer=null;
