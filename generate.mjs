@@ -4,6 +4,32 @@ const require = createRequire(import.meta.url);
 const live = require("./src/live.js");
 const payload = await live._buildPayload();
 
+// Somió: cada ciclo es un proceso nuevo y la memoria de live.js no
+// sobrevive entre ciclos. Si el feed de Meteoclimatic falla un ciclo,
+// se conserva la última copia buena guardada en data/ (con su hora
+// real, sin inventar); caduca a las 2 h de su medición, igual que en
+// live.js. Al arrancar un robot nuevo, la semilla es la bandeja
+// anterior publicada en la rama datos.
+mkdirSync("data", { recursive: true });
+const citizenCacheFile = "data/citizen-cache.json";
+let citizenCached = null;
+if (existsSync(citizenCacheFile)) {
+  try { citizenCached = JSON.parse(readFileSync(citizenCacheFile, "utf8")); } catch {}
+}
+if (!citizenCached && !payload.citizen) {
+  try {
+    const r = await fetch("https://raw.githubusercontent.com/eliamgl/gijonaldia/datos/live.json?t=" + Date.now());
+    if (r.ok) citizenCached = (await r.json()).citizen || null;
+  } catch {}
+}
+if (payload.citizen) {
+  writeFileSync(citizenCacheFile, JSON.stringify(payload.citizen));
+} else if (citizenCached && citizenCached.latest
+  && Date.now() - citizenCached.latest <= 2 * 3600e3) {
+  payload.citizen = citizenCached;
+  console.log("somio: feed falló, conservada copia de", new Date(citizenCached.latest).toISOString());
+}
+
 // Bundle de transporte para Cloudflare Pages (ene 2027): el GTFS
 // completo no cabe en los 10 ms de CPU de Workers gratis, así que lo
 // genera este robot y viaja dentro de live.json. Cada pieza se
