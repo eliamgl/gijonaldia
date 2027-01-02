@@ -1177,7 +1177,7 @@ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(tickerRemeasur
 const audioCache={};
 function playVoice(kind){
 if(!soundOn)return;
-const file=kind==='grave'?'':'';
+const file=kind==='grave'?'/ultima-hora.mp3':'/noticia-nueva.mp3';
 try{
 if(!audioCache[file])audioCache[file]=new Audio(file);
 audioCache[file].currentTime=0;
@@ -1466,8 +1466,8 @@ if(!fresh||!fresh.generatedAt||Date.now()-fresh.generatedAt>12*60000)throw new E
 rn={status:'rejected'};
 }catch(e){
 [r,rn]=await Promise.allSettled([
-fetch('https://raw.githubusercontent.com/eliamgl/gijonaldia/datos/live.json?t='+Date.now(),{cache:'no-store',signal:ctrl.signal}),
-Promise.reject(new Error('sin via ligera en espejo'))]);
+fetch('/api/live'+(stale?'?t='+Date.now():''),{cache:'no-store',signal:ctrl.signal}),
+fetch('/api/now',{cache:'no-store',signal:ctrl.signal})]);
 if(r.status!=='fulfilled'||!r.value.ok)throw new Error('live '+(r.value?r.value.status:'red'));
 fresh=await r.value.json();
 }
@@ -1497,7 +1497,7 @@ nextLiveAt=Date.now()+Math.min(8000,2000*liveFails);
 async function loadTransport(){
 try{
 const[rt,rn,rs]=await Promise.allSettled([
-fetchJSON('data/transport.json','transport'),fetchJSON('data/emtusa-notices.json','notices'),fetchJSON('data/emtusa-schedule.json','schedule')]);
+fetchJSON('/api/transport','transport'),fetchJSON('/api/emtusa-notices','notices'),fetchJSON('/api/emtusa-schedule?v=3','schedule')]);
 const next=TRANSPORT||{};
 if(rt.status==='fulfilled')Object.assign(next,rt.value);
 if(rn.status==='fulfilled')next.emtusaNotices=rn.value;
@@ -1514,7 +1514,7 @@ const hasData=busArrivals&&String(busArrivals.stopId)===String(stop);
 if(!hasData){busArrivalsLoading=true;busArrivalsError=false;
 if(DATA&&view==='buses'&&transportTab==='buses')render()}
 try{
-const d=await Promise.reject(new Error('llegadas en directo no disponibles en el espejo'));
+const d=await fetchJSON('/api/emtusa-arrivals?stop='+encodeURIComponent(stop));
 if(gen!==arrivalsGen||stop!==busStopId)return;
 if(!d||d.auto===false||d.verified===false||!d.checkedAt||Date.now()-d.checkedAt>2*60000)throw new Error('arrivals unavailable');
 const seenArr=new Set();
@@ -1532,7 +1532,7 @@ if(DATA&&view==='buses'&&transportTab==='buses')render()}
 let stopTimer=null;
 async function searchStops(q){
 try{
-const d=await Promise.reject(new Error('buscador no disponible en el espejo'));
+const d=await fetchJSON('/api/emtusa-stops?q='+encodeURIComponent(q));
 const box=$('stopSug');
 if(!box)return;
 box.innerHTML=(d.stops||[]).map(s=>
@@ -1640,7 +1640,7 @@ g.gain.exponentialRampToValueAtTime(0.04,ctx.currentTime+0.02);
 g.gain.exponentialRampToValueAtTime(0.0001,ctx.currentTime+0.16);
 o.connect(g).connect(ctx.destination);
 o.start();o.stop(ctx.currentTime+0.18);
-for(const f of[])
+for(const f of['/noticia-nueva.mp3','/ultima-hora.mp3'])
 if(!audioCache[f]){audioCache[f]=new Audio(f);audioCache[f].preload='auto'}
 }catch(e){}
 }
